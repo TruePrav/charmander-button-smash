@@ -23,6 +23,7 @@ export default function CharmanderFlamethrowerFrenzy() {
   const [finalScore, setFinalScore] = useState(0); // Track the final score for the popup
   const [isNewHighScore, setIsNewHighScore] = useState(false); // Track if this was a new high score
 
+
   // Gamepad
   const rafRef = useRef<NodeJS.Timeout | null>(null);
   const lastButtonPressedRef = useRef(false);
@@ -112,7 +113,7 @@ export default function CharmanderFlamethrowerFrenzy() {
 
   const incrementScore = () => setScore((s) => s + 1);
 
-  const startGame = () => {
+  const startGame = useCallback(() => {
     if (status === "running") return;
     setScore(0);
     setFinalScore(0);
@@ -145,9 +146,9 @@ export default function CharmanderFlamethrowerFrenzy() {
     
     // Store the timer ID to clear it if needed
     rafRef.current = timer;
-  };
+  }, [status]);
 
-  const endGame = (finalScore?: number) => {
+    const endGame = useCallback((finalScore?: number) => {
     setStatus("done");
     
     // Don't stop the music - let it play to completion!
@@ -176,10 +177,10 @@ export default function CharmanderFlamethrowerFrenzy() {
     });
     
          if (rafRef.current) {
-       clearInterval(rafRef.current);
-       rafRef.current = null;
-     }
-  };
+        clearInterval(rafRef.current);
+        rafRef.current = null;
+      }
+   }, [score, highScore, isClient]);
 
 
 
@@ -190,25 +191,48 @@ export default function CharmanderFlamethrowerFrenzy() {
     const pad = idx != null ? pads[idx] : null;
     if (!pad) return;
 
-    // Prefer the primary south button: A (Xbox) / Cross (PS) is usually index 0
-    const a = Boolean(pad.buttons?.[0]?.pressed);
-    // Rising edge: count only transitions from not‑pressed -> pressed
-    if (a && !lastButtonPressedRef.current && status === "running") {
+
+
+    // Xbox controller button mapping:
+    // Button 0: A (South) - Start/Score
+    // Button 1: B (East) - Close popup/Start game
+    // Button 9: Start - Start
+    const aButton = Boolean(pad.buttons?.[0]?.pressed);
+    const bButton = Boolean(pad.buttons?.[1]?.pressed);
+    const startButton = Boolean(pad.buttons?.[9]?.pressed);
+    
+    // Start game with A button or START button when idle
+    if ((aButton || startButton) && status === "idle") {
+      startGame();
+    }
+    
+    // Handle B button on score screen
+    if (bButton && status === "done") {
+      setStatus("idle");
+      setFinalScore(0);
+      setIsNewHighScore(false);
+    }
+    
+    // Start new game with A button from score screen
+    if (aButton && status === "done") {
+      startGame();
+    }
+    
+    // Score with A button when running
+    if (aButton && !lastButtonPressedRef.current && status === "running") {
       incrementScore();
     }
-    lastButtonPressedRef.current = a;
-  }, [status]);
+    lastButtonPressedRef.current = aButton;
+  }, [status, startGame]);
 
-  // Poll gamepad on every frame when running
+  // Poll gamepad continuously to detect start button presses
   useEffect(() => {
-    if (status === "running") {
-      const interval = setInterval(() => {
-        pollGamepad();
-      }, 16); // ~60fps
-      
-      return () => clearInterval(interval);
-    }
-  }, [status, pollGamepad]);
+    const interval = setInterval(() => {
+      pollGamepad();
+    }, 16); // ~60fps
+    
+    return () => clearInterval(interval);
+  }, [pollGamepad]);
 
   // Fancy fiery background using CSS gradients + emoji sprites overlay
   const fireWidth = `${Math.floor(progress * 100)}%`;
@@ -218,12 +242,23 @@ export default function CharmanderFlamethrowerFrenzy() {
       <div className="w-full max-w-4xl">
         {/* Header */}
         <div className="text-center mb-8">
+          {/* Play Logo */}
+          <div className="flex justify-center mb-8">
+            <Image 
+              src="/play-logo.png" 
+              alt="Play Logo" 
+              width={240}
+              height={240}
+              className="w-48 h-48 sm:w-56 sm:h-56 md:w-64 md:h-64 object-contain"
+              priority
+            />
+          </div>
+          
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
             Charmander&apos;s <span className="text-orange-400">Flamethrower Frenzy</span>
           </h1>
           <p className="text-sm text-neutral-300 mt-2">
-            Mash <kbd className="px-1.5 py-0.5 bg-neutral-800 rounded border border-neutral-700">A</kbd> on controller
-            or <kbd className="px-1.5 py-0.5 bg-neutral-800 rounded border border-neutral-700">SPACE</kbd> on keyboard for 10 seconds.
+            Press <kbd className="px-1.5 py-0.5 bg-neutral-800 rounded border border-neutral-700">START</kbd> or <kbd className="px-1.5 py-0.5 bg-neutral-800 rounded border border-neutral-700">A</kbd> on controller to begin, then mash <kbd className="px-1.5 py-0.5 bg-neutral-800 rounded border border-neutral-700">A</kbd> to score! On score screen: <kbd className="px-1.5 py-0.5 bg-neutral-800 rounded border border-neutral-700">B</kbd> to close, <kbd className="px-1.5 py-0.5 bg-neutral-800 rounded border border-neutral-700">A</kbd> to restart. Keyboard: <kbd className="px-1.5 py-0.5 bg-neutral-800 rounded border border-neutral-700">SPACE</kbd>.
           </p>
         </div>
 
@@ -335,12 +370,17 @@ export default function CharmanderFlamethrowerFrenzy() {
                   <span className="text-neutral-500">High Score: </span>
                   <span className="font-semibold text-neutral-300">{highScore}</span>
                 </div>
+                
+                {/* Controller Instructions */}
+                <div className="mt-6 text-sm text-neutral-400">
+                  <p>🎮 <kbd className="px-2 py-1 bg-neutral-800 rounded border border-neutral-700">B</kbd> to close • <kbd className="px-2 py-1 bg-neutral-800 rounded border border-neutral-700">A</kbd> to restart</p>
+                </div>
               </div>
             </div>
           </div>
         )}
 
-        {/* Controls */}
+                {/* Controls */}
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <button
             onClick={startGame}
@@ -362,7 +402,7 @@ export default function CharmanderFlamethrowerFrenzy() {
                 audioRef.current.currentTime = 0;
               }
               
-                             if (rafRef.current) clearInterval(rafRef.current);
+              if (rafRef.current) clearInterval(rafRef.current);
               rafRef.current = null;
             }}
             className="px-4 py-2 rounded-xl font-medium bg-neutral-800 hover:bg-neutral-700 border border-neutral-700"
@@ -371,9 +411,30 @@ export default function CharmanderFlamethrowerFrenzy() {
           </button>
         </div>
 
+        {/* Mobile Touch Button - Only show when game is running */}
+        {status === "running" && (
+          <div className="mt-8 text-center">
+            <div className="text-sm text-neutral-400 mb-3">
+              💥 Mobile/Touch: Tap the button below to score!
+            </div>
+            <button
+              onClick={incrementScore}
+              className="w-48 h-48 rounded-full bg-gradient-to-br from-yellow-400 via-orange-500 to-red-600 text-white font-extrabold text-2xl shadow-2xl shadow-orange-500/50 hover:shadow-orange-500/70 active:scale-95 transition-all duration-150 border-4 border-white/20 hover:border-white/40"
+              style={{
+                backgroundSize: '200% 200%',
+                animation: 'pulse 1.5s ease-in-out infinite alternate'
+              }}
+            >
+              SMASH<br />HERE!
+            </button>
+          </div>
+        )}
+
         {/* Help / Mapping */}
         <div className="mt-8 text-sm text-neutral-300 space-y-2">
-          <p>Detected gamepad: {activeGamepadIndexRef.current != null ? `#${activeGamepadIndexRef.current}` : "None"}. Press A / Cross to score. Keyboard fallback: SPACE.</p>
+          <p>Detected gamepad: {activeGamepadIndexRef.current != null ? `#${activeGamepadIndexRef.current}` : "None"}. Press START or A to begin, A to score. Score screen: B to close, A to restart.</p>
+          <p>💡 <strong>Mobile/Touch:</strong> Use the big &quot;SMASH HERE!&quot; button above when the game is running!</p>
+
         </div>
       </div>
     </div>
