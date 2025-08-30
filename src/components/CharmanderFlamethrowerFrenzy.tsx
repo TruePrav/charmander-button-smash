@@ -213,11 +213,6 @@ export default function CharmanderFlamethrowerFrenzy() {
       setIsNewHighScore(false);
     }
     
-    // Start new game with A button from score screen
-    if (aButton && status === "done") {
-      startGame();
-    }
-    
     // Score with A button when running
     if (aButton && !lastButtonPressedRef.current && status === "running") {
       incrementScore();
@@ -258,7 +253,7 @@ export default function CharmanderFlamethrowerFrenzy() {
             Charmander&apos;s <span className="text-orange-400">Flamethrower Frenzy</span>
           </h1>
           <p className="text-sm text-neutral-300 mt-2">
-            Press <kbd className="px-1.5 py-0.5 bg-neutral-800 rounded border border-neutral-700">START</kbd> or <kbd className="px-1.5 py-0.5 bg-neutral-800 rounded border border-neutral-700">A</kbd> on controller to begin, then mash <kbd className="px-1.5 py-0.5 bg-neutral-800 rounded border border-neutral-700">A</kbd> to score! On score screen: <kbd className="px-1.5 py-0.5 bg-neutral-800 rounded border border-neutral-700">B</kbd> to close, <kbd className="px-1.5 py-0.5 bg-neutral-800 rounded border border-neutral-700">A</kbd> to restart. Keyboard: <kbd className="px-1.5 py-0.5 bg-neutral-800 rounded border border-neutral-700">SPACE</kbd>.
+            Press <kbd className="px-1.5 py-0.5 bg-neutral-800 rounded border border-neutral-700">START</kbd> or <kbd className="px-1.5 py-0.5 bg-neutral-800 rounded border border-neutral-700">A</kbd> on controller to begin, then mash <kbd className="px-1.5 py-0.5 bg-neutral-800 rounded border border-neutral-700">A</kbd> to score! On score screen: <kbd className="px-1.5 py-0.5 bg-neutral-800 rounded border border-neutral-700">B</kbd> to close. Keyboard: <kbd className="px-1.5 py-0.5 bg-neutral-800 rounded border border-neutral-700">SPACE</kbd>.
           </p>
         </div>
 
@@ -373,7 +368,7 @@ export default function CharmanderFlamethrowerFrenzy() {
                 
                 {/* Controller Instructions */}
                 <div className="mt-6 text-sm text-neutral-400">
-                  <p>🎮 <kbd className="px-2 py-1 bg-neutral-800 rounded border border-neutral-700">B</kbd> to close • <kbd className="px-2 py-1 bg-neutral-800 rounded border border-neutral-700">A</kbd> to restart</p>
+                  <p>🎮 <kbd className="px-2 py-1 bg-neutral-800 rounded border border-neutral-700">B</kbd> to close</p>
                 </div>
               </div>
             </div>
@@ -432,7 +427,7 @@ export default function CharmanderFlamethrowerFrenzy() {
 
         {/* Help / Mapping */}
         <div className="mt-8 text-sm text-neutral-300 space-y-2">
-          <p>Detected gamepad: {activeGamepadIndexRef.current != null ? `#${activeGamepadIndexRef.current}` : "None"}. Press START or A to begin, A to score. Score screen: B to close, A to restart.</p>
+          <p>Detected gamepad: {activeGamepadIndexRef.current != null ? `#${activeGamepadIndexRef.current}` : "None"}. Press START or A to begin, A to score. Score screen: B to close.</p>
           <p>💡 <strong>Mobile/Touch:</strong> Use the big &quot;SMASH HERE!&quot; button above when the game is running!</p>
 
         </div>
